@@ -6,7 +6,13 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 
+/**
+ * NFR-4 / FR-1.2: role-based access. Login itself is done by AuthController.submitLogin (SD0).
+ * Student pages go under /student/**, admin pages under /admin/**.
+ * CSRF protection is a Spring Security default (kept on).
+ */
 @Configuration
 public class SecurityConfig {
     @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
@@ -14,11 +20,12 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(a -> a
-                .requestMatchers("/", "/login", "/register", "/css/**", "/js/**").permitAll()
+                .requestMatchers("/", "/login", "/register", "/error", "/css/**", "/js/**").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
-                .anyRequest().hasAnyRole("STUDENT", "ADMIN"))
-            .formLogin(f -> f.loginPage("/login").defaultSuccessUrl("/", true).permitAll())
-            .logout(l -> l.logoutSuccessUrl("/"));
+                .requestMatchers("/student/**").hasRole("STUDENT")
+                .anyRequest().authenticated())
+            .exceptionHandling(e -> e.authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/login")))
+            .logout(l -> l.logoutSuccessUrl("/login?logout"));
         return http.build();
     }
 }
