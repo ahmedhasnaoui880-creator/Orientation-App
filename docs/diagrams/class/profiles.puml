@@ -1,0 +1,90 @@
+@startuml
+title Class diagram - Accounts and Profile (M3)
+skinparam classAttributeIconSize 0
+
+abstract class User {
+  -Long id
+  -String email
+  -String passwordHash
+  -boolean isActive
+  -Instant consentAt
+  +getRoleName() : String
+}
+class Student
+class Admin
+class StudentProfile {
+  -Long id
+  -String firstName
+  -String lastName
+  -LocalDate dateOfBirth
+  -String governorate
+  -String nationality
+  -Level targetLevel
+  -BigDecimal bacAverage
+  -BigDecimal scoreFG
+  -boolean mobility
+  -Map<String,BigDecimal> bacGrades
+  -Set<String> skills
+  -Map<String,String> languages
+  -Set<String> degrees
+  -Set<String> interests
+  -String experience
+  +missingFields() : List<String>
+  +isComplete() : boolean
+  +toSnapshot() : ProfileSnapshot
+}
+class ProfileSnapshot <<value object>> {
+  +BigDecimal average
+  +BigDecimal scoreFG
+  +Set<String> degrees
+  +String bacSectionCode
+  +Set<String> fields
+  +Integer age
+  +Map<String,String> languages
+  +Level targetLevel
+}
+interface ProfileProvider {
+  +snapshotOf(studentId) : ProfileSnapshot
+  +missingFields(studentId) : List<String>
+}
+class ProfileService {
+
+    +saveGrades(studentId, sectionCode, grades) : BigDecimal
+    +getForm(studentId) : ProfileForm
+    +updateProfile(studentId, form)
+    +studentIdByEmail(email) : Long
+    +gradesView(studentId,sectionCode):GradesView
+    +allSections() : List<BacSection>
+    +averageComesFromGrades(studentId) : boolean
+}
+class ProfileForm
+class ProfileController
+class BacSection
+enum Level {
+  BACHELOR
+  MASTER
+  PHD
+  TRAINING
+}
+class GradesView <<record>> {
+  +String sectionCode
+  +List<Row> rows
+  +ScoreBreakdown breakdown
+  +BigDecimal scoreFG
+}
+interface ScoreCalculator {
+  +computeScoreFG(section, grades, year) : BigDecimal
+}
+User <|-- Student
+User <|-- Admin
+Student "1" --> "1" StudentProfile
+StudentProfile "*" --> "0..1" BacSection
+StudentProfile ..> ProfileSnapshot : creates
+StudentProfile --> Level
+ProfileService ..|> ProfileProvider
+ProfileService --> StudentProfile
+ProfileService ..> ProfileForm
+ProfileController --> ProfileService
+ProfileService ..> GradesView : builds
+ProfileService ..> ScoreCalculator : uses
+@enduml
