@@ -5,12 +5,16 @@
 <nav th:replace="~{layout :: nav}"></nav>
 <main class="container py-4" style="max-width:420px">
   <h2>Connexion</h2>
+  <!-- One generic message for wrong email AND wrong password: does not reveal which accounts exist -->
   <div th:if="${param.error}" class="alert alert-danger">Identifiants incorrects.</div>
+  <div th:if="${param.registered}" class="alert alert-success">Compte cree. Vous pouvez vous connecter.</div>
+  <div th:if="${param.logout}" class="alert alert-info">Vous etes deconnecte.</div>
   <form th:action="@{/login}" method="post">
-    <input class="form-control mb-2" name="username" type="email" placeholder="Email" required>
+    <input class="form-control mb-2" name="email" type="email" placeholder="Email" required>
     <input class="form-control mb-2" name="password" type="password" placeholder="Mot de passe" required>
     <button class="btn btn-primary w-100">Se connecter</button>
   </form>
+  <p class="mt-3"><a href="/register">Creer un compte</a></p>
 </main>
 </body>
 </html>

@@ -5,13 +5,18 @@
 <nav th:replace="~{layout :: nav}"></nav>
 <main class="container py-4" style="max-width:420px">
   <h2>Inscription</h2>
-  <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
-  <form th:action="@{/register}" method="post">
-    <input class="form-control mb-2" name="email" type="email" placeholder="Email" required>
-    <input class="form-control mb-2" name="password" type="password" placeholder="Mot de passe" minlength="8" required>
-    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="consent" value="true" id="c" required>
-      <label class="form-check-label" for="c">J'accepte le traitement de mes donnees (NFR-5)</label></div>
-    <button class="btn btn-primary w-100">Creer mon compte</button>
+  <!-- th:action adds the hidden CSRF token automatically; th:field keeps the typed email after an error -->
+  <form th:action="@{/register}" th:object="${form}" method="post" novalidate>
+    <input class="form-control" th:field="*{email}" type="email" placeholder="Email"
+           th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+    <div class="invalid-feedback d-block mb-2" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+    <input class="form-control mt-2" name="password" id="password" type="password" placeholder="Mot de passe (8 caracteres minimum)"
+           th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'">
+    <div class="invalid-feedback d-block mb-2" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+    <div class="form-check mt-2"><input class="form-check-input" type="checkbox" th:field="*{consent}" id="consent">
+      <label class="form-check-label" for="consent">J'accepte le traitement de mes donnees (NFR-5)</label></div>
+    <div class="invalid-feedback d-block mb-2" th:if="${#fields.hasErrors('consent')}" th:errors="*{consent}"></div>
+    <button class="btn btn-primary w-100 mt-2">Creer mon compte</button>
   </form>
 </main>
 </body>
