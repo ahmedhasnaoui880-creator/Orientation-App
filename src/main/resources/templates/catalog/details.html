@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="fr">
+<head th:replace="~{layout :: head('Detail de l opportunite')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container py-4" style="max-width:780px">
+  <a th:href="@{/catalog}">&larr; Retour au catalogue</a>
+  <h2 class="mt-2" th:text="${o.title}"></h2>
+  <p>
+    <span class="badge text-bg-primary" th:text="${o.type}"></span>
+    <span class="badge text-bg-secondary" th:text="${o.level}"></span>
+  </p>
+  <dl class="row">
+    <dt class="col-sm-3">Fournisseur</dt>
+    <dd class="col-sm-9" th:text="${o.provider != null} ? ${o.provider.name} : '-'"></dd>
+    <dt class="col-sm-3">Lieu</dt>
+    <dd class="col-sm-9" th:text="${o.location != null} ? ${o.location} : '-'"></dd>
+    <dt class="col-sm-3">Date limite</dt>
+    <dd class="col-sm-9" th:text="${o.deadline != null} ? ${o.deadline} : 'Candidatures toute l annee'"></dd>
+  </dl>
+  <p th:text="${o.description}"></p>
+
+  <h5>Conditions d eligibilite</h5>
+  <ul th:if="${!ruleLines.isEmpty()}"><li th:each="line : ${ruleLines}" th:text="${line}"></li></ul>
+  <p th:if="${ruleLines.isEmpty()}" class="text-muted">Aucune condition mesurable : voir la description et le lien officiel.</p>
+
+  <p th:if="${o.link != null}"><a class="btn btn-outline-primary" th:href="${o.link}" target="_blank" rel="noopener">Page officielle</a></p>
+
+  <form sec:authorize="hasRole('STUDENT')" th:action="@{/wishlist/add/{id}(id=${o.id})}" method="post">
+    <button class="btn btn-success">Ajouter a ma liste</button>
+  </form>
+</main>
+</body>
+</html>
