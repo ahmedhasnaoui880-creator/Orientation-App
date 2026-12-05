@@ -36,6 +36,13 @@ public abstract class Opportunity {
     public void withdraw() { status = OpportunityStatus.WITHDRAWN; }
     public void expire()   { status = OpportunityStatus.EXPIRED; }
     public void addRule(EligibilityRule r) { rules.add(r); }
+    public void replaceRules(List<EligibilityRule> newRules) { rules.clear(); rules.addAll(newRules); }
+    /** Admin edit (UC10). The type (Program/Training/Scholarship) and the status are not changed here. */
+    public void update(String title, String description, Level level, String location,
+                       LocalDate deadline, String link, Provider provider) {
+        this.title = title; this.description = description; this.level = level;
+        this.location = location; this.deadline = deadline; this.link = link; this.provider = provider;
+    }
 
     public Long getId() { return id; }
     public String getTitle() { return title; }
