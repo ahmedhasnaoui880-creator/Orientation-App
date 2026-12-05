@@ -16,11 +16,11 @@
     <dt class="col-sm-3">Lieu</dt>
     <dd class="col-sm-9" th:text="${o.location != null} ? ${o.location} : '-'"></dd>
     <dt class="col-sm-3">Date limite</dt>
-    <dd class="col-sm-9" th:text="${o.deadline != null} ? ${o.deadline} : 'Candidatures toute l annee'"></dd>
+    <dd class="col-sm-9" th:text="${o.deadline != null} ? ${o.deadline} : 'Candidatures toute l\'annee'"></dd>
   </dl>
   <p th:text="${o.description}"></p>
 
-  <h5>Conditions d eligibilite</h5>
+  <h5>Conditions d'eligibilite</h5>
   <ul th:if="${!ruleLines.isEmpty()}"><li th:each="line : ${ruleLines}" th:text="${line}"></li></ul>
   <p th:if="${ruleLines.isEmpty()}" class="text-muted">Aucune condition mesurable : voir la description et le lien officiel.</p>
 

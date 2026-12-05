@@ -4,7 +4,7 @@
 <body>
 <nav th:replace="~{layout :: nav}"></nav>
 <main class="container py-4" style="max-width:760px">
-  <h2 th:text="${editId == null} ? 'Nouvelle opportunite' : 'Modifier l opportunite'"></h2>
+  <h2 th:text="${editId == null} ? 'Nouvelle opportunite' : 'Modifier l\'opportunite'"></h2>
   <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
   <form th:action="${editId == null} ? @{/admin/opportunities} : @{/admin/opportunities/{id}(id=${editId})}"
         th:object="${form}" method="post">
@@ -27,7 +27,7 @@
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">Date limite (vide = toute l annee)</label>
+        <label class="form-label">Date limite (vide = toute l'annee)</label>
         <input class="form-control mb-2" type="date" th:field="*{deadline}">
       </div>
     </div>
@@ -43,8 +43,8 @@
       <div class="col-md-3"><input class="form-control" placeholder="Ville" th:field="*{providerCity}"></div>
     </div>
 
-    <h5>Regles d eligibilite</h5>
-    <p class="text-muted small">Laissez vide les lignes inutiles. Une regle "obligatoire" exclut l etudiant qui ne la remplit pas.</p>
+    <h5>Regles d'eligibilite</h5>
+    <p class="text-muted small">Laissez vide les lignes inutiles. Une regle "obligatoire" exclut l'etudiant qui ne la remplit pas.</p>
     <div class="row mb-2 align-items-center" th:each="r, st : *{rules}">
       <div class="col-md-5">
         <select class="form-select" th:field="*{rules[__${st.index}__].criterion}">

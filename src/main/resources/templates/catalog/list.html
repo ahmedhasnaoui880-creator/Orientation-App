@@ -34,7 +34,7 @@
         <span th:text="${o.provider != null} ? ${o.provider.name} : ''"></span>
         <span th:if="${o.location != null}" th:text="' - ' + ${o.location}"></span>
       </p>
-      <p class="mb-0 small" th:text="${o.deadline != null} ? ('Date limite : ' + ${o.deadline}) : 'Candidatures toute l annee'"></p>
+      <p class="mb-0 small" th:text="${o.deadline != null} ? ('Date limite : ' + ${o.deadline}) : 'Candidatures toute l\'annee'"></p>
     </div>
   </div>
   <p th:if="${results.isEmpty()}" class="alert alert-info">Aucune opportunite ne correspond a ces filtres.</p>
