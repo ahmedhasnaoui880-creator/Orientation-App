@@ -36,10 +36,11 @@ public class StudentProfile {
     }
     public boolean isComplete() { return missingFields().isEmpty(); }
 
+    /** Immutable copy for the matching engine: no live Hibernate collections inside. */
     public ProfileSnapshot toSnapshot() {
-        return new ProfileSnapshot(bacAverage, scoreFG, degrees, bacSection == null ? null : bacSection.getCode(),
-            interests, dateOfBirth == null ? null : java.time.Period.between(dateOfBirth, LocalDate.now()).getYears(),
-            languages, targetLevel);
+        return new ProfileSnapshot(bacAverage, scoreFG, Set.copyOf(degrees), bacSection == null ? null : bacSection.getCode(),
+            Set.copyOf(interests), dateOfBirth == null ? null : java.time.Period.between(dateOfBirth, LocalDate.now()).getYears(),
+            Map.copyOf(languages), targetLevel);
     }
 
     public Long getId() { return id; }
