@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{layout :: head('Administration - Opportunites')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Opportunites</h2>
+    <a class="btn btn-primary" th:href="@{/admin/opportunities/new}">Nouvelle opportunite</a>
+  </div>
+  <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+  <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+  <div class="table-responsive">
+  <table class="table table-sm align-middle">
+    <thead><tr><th>Titre</th><th>Type</th><th>Niveau</th><th>Fournisseur</th><th>Date limite</th><th>Statut</th><th></th></tr></thead>
+    <tbody>
+      <tr th:each="o : ${opportunities}">
+        <td th:text="${o.title}"></td>
+        <td th:text="${o.type}"></td>
+        <td th:text="${o.level}"></td>
+        <td th:text="${o.provider != null} ? ${o.provider.name} : '-'"></td>
+        <td th:text="${o.deadline != null} ? ${o.deadline} : 'Toute l\'annee'"></td>
+        <td><span class="badge"
+                  th:classappend="${o.status.name() == 'PUBLISHED'} ? 'text-bg-success' : (${o.status.name() == 'DRAFT'} ? 'text-bg-secondary' : 'text-bg-warning')"
+                  th:text="${o.status}"></span></td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-secondary" th:href="@{/admin/opportunities/{id}/edit(id=${o.id})}">Modifier</a>
+          <form class="d-inline" th:if="${o.status.name() != 'PUBLISHED'}" th:action="@{/admin/opportunities/{id}/publish(id=${o.id})}" method="post">
+            <button class="btn btn-sm btn-success">Publier</button>
+          </form>
+          <form class="d-inline" th:if="${o.status.name() == 'PUBLISHED'}" th:action="@{/admin/opportunities/{id}/withdraw(id=${o.id})}" method="post">
+            <button class="btn btn-sm btn-outline-danger">Retirer</button>
+          </form>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p th:if="${opportunities.isEmpty()}" class="text-muted">Aucune opportunite.</p>
+</main>
+</body>
+</html>

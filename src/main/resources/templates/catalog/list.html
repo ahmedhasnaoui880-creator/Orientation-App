@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{layout :: head('Catalogue')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container py-4">
+  <h2>Catalogue des opportunites</h2>
+  <form class="row g-2 mb-4" th:action="@{/catalog}" method="get">
+    <div class="col-md-3"><input class="form-control" name="keyword" placeholder="Mot-cle (titre)" th:value="${keyword}"></div>
+    <div class="col-md-2">
+      <select class="form-select" name="type">
+        <option value="">Tous les types</option>
+        <option th:each="t : ${types}" th:value="${t}" th:text="${t}" th:selected="${t == type}"></option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select class="form-select" name="level">
+        <option value="">Tous les niveaux</option>
+        <option th:each="l : ${levels}" th:value="${l}" th:text="${l}" th:selected="${l == level}"></option>
+      </select>
+    </div>
+    <div class="col-md-3"><input class="form-control" name="field" placeholder="Domaine (ex. finance)" th:value="${field}"></div>
+    <div class="col-md-2 d-grid"><button class="btn btn-primary">Filtrer</button></div>
+  </form>
+
+  <p class="text-muted" th:text="${results.size()} + ' resultat(s)'"></p>
+  <div class="card mb-3" th:each="o : ${results}">
+    <div class="card-body">
+      <div class="d-flex justify-content-between">
+        <h5 class="card-title mb-1"><a th:href="@{/catalog/{id}(id=${o.id})}" th:text="${o.title}"></a></h5>
+        <span><span class="badge text-bg-primary" th:text="${o.type}"></span> <span class="badge text-bg-secondary" th:text="${o.level}"></span></span>
+      </div>
+      <p class="mb-1 text-muted">
+        <span th:text="${o.provider != null} ? ${o.provider.name} : ''"></span>
+        <span th:if="${o.location != null}" th:text="' - ' + ${o.location}"></span>
+      </p>
+      <p class="mb-0 small" th:text="${o.deadline != null} ? ('Date limite : ' + ${o.deadline}) : 'Candidatures toute l\'annee'"></p>
+    </div>
+  </div>
+  <p th:if="${results.isEmpty()}" class="alert alert-info">Aucune opportunite ne correspond a ces filtres.</p>
+</main>
+</body>
+</html>
