@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{layout :: head('Explication de la recommandation')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container py-4" style="max-width:780px">
+  <a th:href="@{/recommendations}">&larr; Retour aux recommandations</a>
+  <h2 class="mt-2" th:text="${m.opportunity.title}">Titre</h2>
+  <p>
+    <span class="badge text-bg-primary" th:text="${m.opportunity.type}"></span>
+    <span class="badge text-bg-secondary" th:text="${m.opportunity.level}"></span>
+  </p>
+
+  <div th:if="${m.eligible}" class="alert alert-success">
+    Vous etes <strong>eligible</strong>. Adequation avec votre profil : <strong th:text="${m.fitPercent} + ' %'"></strong>.
+  </div>
+  <div th:unless="${m.eligible}" class="alert alert-danger">
+    Vous n'etes <strong>pas eligible</strong> : <span th:text="${m.blocking.size()}"></span> condition(s) obligatoire(s) non remplie(s).
+  </div>
+
+  <h5>Conditions d'eligibilite</h5>
+  <table class="table table-sm" th:if="${!m.ruleResults.isEmpty()}">
+    <thead><tr><th></th><th>Condition</th><th>Type</th></tr></thead>
+    <tbody>
+      <tr th:each="r : ${m.ruleResults}">
+        <td th:text="${r.passed} ? '✓' : '✗'" th:classappend="${r.passed} ? 'text-success' : 'text-danger'"></td>
+        <td th:text="${r.message}"></td>
+        <td th:text="${r.mandatory} ? 'obligatoire' : 'souhaitee'"></td>
+      </tr>
+    </tbody>
+  </table>
+  <p th:if="${m.ruleResults.isEmpty()}" class="text-muted">Aucune condition mesurable : voir la description et le lien officiel.</p>
+
+  <th:block th:if="${m.eligible}">
+    <h5>Pourquoi ce classement</h5>
+    <ul><li th:each="reason : ${m.fitReasons}" th:text="${reason}"></li></ul>
+  </th:block>
+
+  <p th:text="${m.opportunity.description}"></p>
+  <a class="btn btn-outline-primary" th:href="@{/catalog/{id}(id=${m.opportunity.id})}">Fiche complete</a>
+  <a th:if="${m.opportunity.link != null}" class="btn btn-outline-secondary" th:href="${m.opportunity.link}" target="_blank" rel="noopener">Page officielle</a>
+  <form th:if="${m.eligible}" class="d-inline" th:action="@{/wishlist/add/{id}(id=${m.opportunity.id})}" method="post">
+    <button class="btn btn-success">Ajouter a ma liste</button>
+  </form>
+</main>
+</body>
+</html>

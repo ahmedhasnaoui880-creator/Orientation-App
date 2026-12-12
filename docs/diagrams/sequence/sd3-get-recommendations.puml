@@ -1,0 +1,77 @@
+@startuml SD3-get-recommendations
+' SD3 - Get recommendations (UC5, includes Apply eligibility filters; UC7 extends it).
+' Referenced from SD0, Phase 3. FR-5.1, FR-5.2, FR-5.3, FR-3.3. Owner: M6 (Youssef B.).
+' Names match the code in src/main/java/tn/hide/orientation/matching.
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam ParticipantBackgroundColor #87CEFA
+skinparam ActorBackgroundColor #87CEFA
+skinparam BoundaryBackgroundColor #87CEFA
+skinparam ControlBackgroundColor #87CEFA
+skinparam DatabaseBackgroundColor #87CEFA
+autonumber "<b>0"
+
+title SD3 - Get recommendations (UC5) - Owner: Member 6 (Youssef B.)
+
+actor Student
+boundary "Web UI\n(recommendations.html)" as UI
+control "RecommendationController" as RC
+control "MatchingService\n<<facade>>" as MS
+participant "ProfileProvider\n(ProfileService)" as PP
+participant "OpportunityProvider\n(CatalogService)" as OP
+participant "EligibilityChecker / EvaluatorFactory\nFitScorer (pure logic)" as ENG
+
+Student -> UI : openRecommendations()
+UI -> RC : GET /recommendations
+activate RC
+RC -> MS : recommend(studentId)
+activate MS
+MS -> PP : missingFields(studentId)
+PP --> MS : List<String> missing
+
+alt profile incomplete (missing not empty)
+  MS --> RC : IncompleteProfileException(missing)
+  RC --> UI : model "missing"
+  UI --> Student : "Completez votre profil" + missing fields
+else profile complete
+  MS -> PP : snapshotOf(studentId)
+  PP --> MS : ProfileSnapshot
+  MS -> OP : findPublished()
+  note right of OP : OpportunityRepository.findByStatus(PUBLISHED)\nthen isOpen() (deadline not passed)
+  OP --> MS : List<Opportunity>
+
+  loop for each opportunity
+    MS -> ENG : EligibilityChecker.check(snapshot, opportunity)
+    activate ENG
+    loop for each rule (stored rules + implicit cut-off rule of a Program, FR-3.3)
+      ENG -> ENG : EvaluatorFactory.create(rule.criterion)
+      ENG -> ENG : RuleEvaluator.evaluate(snapshot, rule) : RuleResult
+    end
+    ENG --> MS : EligibilityResult(eligible, results)
+    deactivate ENG
+    opt eligible (every mandatory rule passed)
+      MS -> ENG : FitScorer.score(snapshot, opportunity)
+      ENG --> MS : fitScore in [0,1]
+      MS -> ENG : FitScorer.explain(snapshot, opportunity)
+      ENG --> MS : fit reasons
+      MS -> MS : new MatchResult(opportunity, true, fitScore, ruleResults, fitReasons)
+    end
+  end
+  MS -> MS : sort(RANKING)\n(fit score desc, deadline asc, title)
+  MS --> RC : List<MatchResult>
+  deactivate MS
+  RC --> UI : model "results"
+  UI --> Student : ranked list with reasons (✓ / ✗)
+end
+deactivate RC
+
+opt student opens one result (UC7)
+  Student -> UI : openExplanation(opportunityId)
+  UI -> RC : GET /recommendations/{id}
+  RC -> MS : explain(studentId, opportunityId)
+  MS --> RC : MatchResult (eligible or not, blocking rules)
+  RC --> UI : recommendation-details.html
+  UI --> Student : conditions met / not met + ranking reasons
+end
+@enduml
