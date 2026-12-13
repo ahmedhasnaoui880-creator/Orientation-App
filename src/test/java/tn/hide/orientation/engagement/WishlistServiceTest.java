@@ -52,6 +52,24 @@ class WishlistServiceTest {
     }
 
     @Test
+    void studentIdByEmail_student_returnsItsId() {
+        when(student.getId()).thenReturn(7L);
+        when(users.findByEmail("a@etu.tn")).thenReturn(Optional.of(student));
+        org.junit.jupiter.api.Assertions.assertEquals(7L, service.studentIdByEmail("a@etu.tn"));
+    }
+
+    @Test
+    void studentIdByEmail_unknownOrNotAStudent_isForbidden() {
+        when(users.findByEmail("x@etu.tn")).thenReturn(Optional.empty());
+        when(users.findByEmail("admin@demo.tn")).thenReturn(Optional.of(mock(tn.hide.orientation.accounts.Admin.class)));
+        for (String email : List.of("x@etu.tn", "admin@demo.tn")) {
+            org.springframework.web.server.ResponseStatusException e = org.junit.jupiter.api.Assertions.assertThrows(
+                org.springframework.web.server.ResponseStatusException.class, () -> service.studentIdByEmail(email));
+            org.junit.jupiter.api.Assertions.assertEquals(403, e.getStatusCode().value());
+        }
+    }
+
+    @Test
     void add_openOpportunity_appendsAtCountPlusOne() {
         Opportunity opp = mockOpportunity(10L, true);
         when(users.findById(1L)).thenReturn(Optional.of(student));
