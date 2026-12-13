@@ -10,7 +10,7 @@
         th:object="${form}" method="post">
     <label class="form-label">Type</label>
     <select th:if="${editId == null}" class="form-select mb-2" th:field="*{type}">
-      <option th:each="t : ${types}" th:value="${t}" th:text="${t}"></option>
+      <option th:each="t : ${types}" th:value="${t}" th:text="${@labels.type(t)}"></option>
     </select>
     <p th:if="${editId != null}" class="form-control-plaintext mb-2" th:text="*{type}"></p>
 
@@ -23,7 +23,7 @@
         <label class="form-label">Niveau</label>
         <select class="form-select mb-2" th:field="*{level}">
           <option value="">-- Choisir --</option>
-          <option th:each="l : ${levels}" th:value="${l}" th:text="${l}"></option>
+          <option th:each="l : ${levels}" th:value="${l}" th:text="${@labels.level(l)}"></option>
         </select>
       </div>
       <div class="col-md-6">

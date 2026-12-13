@@ -7,8 +7,8 @@
   <a th:href="@{/catalog}">&larr; Retour au catalogue</a>
   <h2 class="mt-2" th:text="${o.title}"></h2>
   <p>
-    <span class="badge text-bg-primary" th:text="${o.type}"></span>
-    <span class="badge text-bg-secondary" th:text="${o.level}"></span>
+    <span class="badge text-bg-primary" th:text="${@labels.type(o.type)}"></span>
+    <span class="badge text-bg-secondary" th:text="${@labels.level(o.level)}"></span>
   </p>
   <dl class="row">
     <dt class="col-sm-3">Fournisseur</dt>

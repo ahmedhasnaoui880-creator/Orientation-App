@@ -36,8 +36,8 @@
               <span class="text-muted" th:text="${it.count} + '.'">1.</span>
               <a th:href="@{/recommendations/{id}(id=${m.opportunity.id})}" th:text="${m.opportunity.title}">Titre</a>
             </h5>
-            <span class="badge text-bg-primary" th:text="${m.opportunity.type}"></span>
-            <span class="badge text-bg-secondary" th:text="${m.opportunity.level}"></span>
+            <span class="badge text-bg-primary" th:text="${@labels.type(m.opportunity.type)}"></span>
+            <span class="badge text-bg-secondary" th:text="${@labels.level(m.opportunity.level)}"></span>
             <span class="small text-muted ms-2" th:if="${m.opportunity.provider != null}" th:text="${m.opportunity.provider.name}"></span>
             <span class="small text-muted ms-2" th:if="${m.opportunity.deadline != null}"
                   th:text="'Date limite : ' + ${m.opportunity.deadline}"></span>

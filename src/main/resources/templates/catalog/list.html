@@ -10,13 +10,13 @@
     <div class="col-md-2">
       <select class="form-select" name="type">
         <option value="">Tous les types</option>
-        <option th:each="t : ${types}" th:value="${t}" th:text="${t}" th:selected="${t == type}"></option>
+        <option th:each="t : ${types}" th:value="${t}" th:text="${@labels.type(t)}" th:selected="${t == type}"></option>
       </select>
     </div>
     <div class="col-md-2">
       <select class="form-select" name="level">
         <option value="">Tous les niveaux</option>
-        <option th:each="l : ${levels}" th:value="${l}" th:text="${l}" th:selected="${l == level}"></option>
+        <option th:each="l : ${levels}" th:value="${l}" th:text="${@labels.level(l)}" th:selected="${l == level}"></option>
       </select>
     </div>
     <div class="col-md-3"><input class="form-control" name="field" placeholder="Domaine (ex. finance)" th:value="${field}"></div>
@@ -28,7 +28,7 @@
     <div class="card-body">
       <div class="d-flex justify-content-between">
         <h5 class="card-title mb-1"><a th:href="@{/catalog/{id}(id=${o.id})}" th:text="${o.title}"></a></h5>
-        <span><span class="badge text-bg-primary" th:text="${o.type}"></span> <span class="badge text-bg-secondary" th:text="${o.level}"></span></span>
+        <span><span class="badge text-bg-primary" th:text="${@labels.type(o.type)}"></span> <span class="badge text-bg-secondary" th:text="${@labels.level(o.level)}"></span></span>
       </div>
       <p class="mb-1 text-muted">
         <span th:text="${o.provider != null} ? ${o.provider.name} : ''"></span>

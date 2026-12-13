@@ -43,8 +43,8 @@
                  th:text="${item.opportunity.provider.name}"></div>
             <span class="badge text-bg-warning" th:unless="${item.opportunityOpen}">Opportunité fermée</span>
           </td>
-          <td><span class="badge text-bg-primary" th:text="${item.opportunity.type}">TYPE</span></td>
-          <td><span class="badge text-bg-secondary" th:text="${item.opportunity.level}">NIVEAU</span></td>
+          <td><span class="badge text-bg-primary" th:text="${@labels.type(item.opportunity.type)}">TYPE</span></td>
+          <td><span class="badge text-bg-secondary" th:text="${@labels.level(item.opportunity.level)}">NIVEAU</span></td>
           <td th:text="${item.opportunity.deadline != null} ? ${item.opportunity.deadline} : 'Sans date limite'">-</td>
           <td>
             <form th:action="@{/wishlist/status/{id}(id=${item.id})}" method="post" class="d-flex gap-1">
