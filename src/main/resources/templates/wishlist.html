@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{layout :: head('Ma liste de souhaits')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container py-4">
+  <h2>Ma liste de souhaits</h2>
+  <p class="text-muted">Classez vos opportunités par ordre de préférence et suivez l'avancement de vos candidatures.</p>
+
+  <div th:if="${successMessage != null}" class="alert alert-success" th:text="${successMessage}"></div>
+  <div th:if="${errorMessage != null}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+  <div th:if="${items.isEmpty()}" class="alert alert-info">
+    Votre liste de souhaits est vide. Parcourez le <a th:href="@{/catalog}">catalogue</a>
+    ou consultez vos <a th:href="@{/recommendations}">recommandations</a> pour ajouter des opportunités.
+  </div>
+
+  <div th:unless="${items.isEmpty()}" class="table-responsive">
+    <table class="table table-bordered align-middle">
+      <thead class="table-light">
+        <tr>
+          <th style="width:110px">Rang</th>
+          <th>Opportunité</th>
+          <th>Type</th>
+          <th>Niveau</th>
+          <th>Date limite</th>
+          <th style="width:210px">Statut</th>
+          <th style="width:110px">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="item : ${items}" th:classappend="${item.opportunityOpen} ? '' : 'table-secondary'">
+          <td>
+            <form th:action="@{/wishlist/rank/{id}(id=${item.id})}" method="post" class="d-flex gap-1">
+              <input type="number" name="rank" min="1" th:max="${items.size()}" th:value="${item.rank}"
+                     class="form-control form-control-sm" aria-label="Nouveau rang">
+              <button class="btn btn-sm btn-outline-primary" title="Changer le rang">OK</button>
+            </form>
+          </td>
+          <td>
+            <a th:href="@{/catalog/{id}(id=${item.opportunity.id})}" th:text="${item.opportunity.title}">Titre</a>
+            <div class="small text-muted" th:if="${item.opportunity.provider != null}"
+                 th:text="${item.opportunity.provider.name}"></div>
+            <span class="badge text-bg-warning" th:unless="${item.opportunityOpen}">Opportunité fermée</span>
+          </td>
+          <td><span class="badge text-bg-primary" th:text="${item.opportunity.type}">TYPE</span></td>
+          <td><span class="badge text-bg-secondary" th:text="${item.opportunity.level}">NIVEAU</span></td>
+          <td th:text="${item.opportunity.deadline != null} ? ${item.opportunity.deadline} : 'Sans date limite'">-</td>
+          <td>
+            <form th:action="@{/wishlist/status/{id}(id=${item.id})}" method="post" class="d-flex gap-1">
+              <select name="status" class="form-select form-select-sm" aria-label="Statut">
+                <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}"
+                        th:selected="${s == item.status}">Statut</option>
+              </select>
+              <button class="btn btn-sm btn-outline-primary" title="Changer le statut">OK</button>
+            </form>
+          </td>
+          <td>
+            <form th:action="@{/wishlist/remove/{id}(id=${item.id})}" method="post">
+              <button class="btn btn-sm btn-outline-danger">Retirer</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <a class="btn btn-outline-secondary" th:href="@{/catalog}">Retour au catalogue</a>
+  <a class="btn btn-outline-secondary" th:href="@{/recommendations}">Mes recommandations</a>
+</main>
+</body>
+</html>
