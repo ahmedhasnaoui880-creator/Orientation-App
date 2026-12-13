@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.io.ClassPathResource;
@@ -25,6 +26,9 @@ import tn.hide.orientation.catalog.*;
  * CSV: one row per eligibility rule; the opportunity columns repeat on each row and rows
  * are grouped by title. A row with an empty "criterion" means the opportunity has no rule.
  * Safe to run on every start: an opportunity whose title is already stored is skipped.
+ *
+ * Demo opportunities (seed/demo-opportunities.csv, same format) are fictional, titled "[DÉMO]" and use a
+ * fictional provider; they exist to try every eligibility rule. Set app.seed.demo=false to skip them.
  */
 @Component
 @Order(2)
@@ -37,17 +41,25 @@ public class OpportunitySeeder implements CommandLineRunner {
 
     private final OpportunityRepository opportunities;
     private final ProviderRepository providers;
+    private final boolean loadDemo;
 
-    public OpportunitySeeder(OpportunityRepository opportunities, ProviderRepository providers) {
+    public OpportunitySeeder(OpportunityRepository opportunities, ProviderRepository providers,
+                             @Value("${app.seed.demo:true}") boolean loadDemo) {
         this.opportunities = opportunities;
         this.providers = providers;
+        this.loadDemo = loadDemo;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
+        load("seed/opportunities.csv");
+        if (loadDemo) load("seed/demo-opportunities.csv");
+    }
+
+    private void load(String path) {
         Map<String, List<String[]>> byTitle = new LinkedHashMap<>();
-        for (String[] row : readCsv("seed/opportunities.csv"))
+        for (String[] row : readCsv(path))
             byTitle.computeIfAbsent(row[TITLE], k -> new ArrayList<>()).add(row);
 
         int added = 0;
@@ -70,10 +82,10 @@ public class OpportunitySeeder implements CommandLineRunner {
                 opportunities.save(o);
                 added++;
             } catch (RuntimeException e) {
-                throw new IllegalStateException("opportunities.csv: invalid row for \"" + title + "\": " + e.getMessage(), e);
+                throw new IllegalStateException(path + ": invalid row for \"" + title + "\": " + e.getMessage(), e);
             }
         }
-        log.info("OpportunitySeeder: {} new opportunities loaded", added);
+        log.info("OpportunitySeeder: {} new opportunities loaded from {}", added, path);
     }
 
     static List<String[]> readCsv(String path) {

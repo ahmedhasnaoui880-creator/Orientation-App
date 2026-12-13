@@ -63,4 +63,25 @@ class OpportunityCsvTest {
             assertDoesNotThrow(() -> catalog.validateRule(rule), r[1] + " / " + r[10] + "=" + r[12]);
         }
     }
+
+    @Test
+    void demoOpportunitiesAreWellFormedFictionalAndCoverEveryCriterion() {
+        List<String[]> rows = OpportunitySeeder.readCsv("seed/demo-opportunities.csv");
+        Set<String> criteria = new HashSet<>();
+        for (String[] r : rows) {
+            assertTrue(r[1].startsWith("[DÉMO]"), r[1] + ": demo titles must be marked");
+            assertTrue(r[2].contains("fictif"), r[1] + ": demo provider must be marked fictional");
+            assertDoesNotThrow(() -> Level.valueOf(r[5]), r[1] + ": level");
+            assertDoesNotThrow(() -> LocalDate.parse(r[7]), r[1] + ": deadline");
+            assertTrue(LocalDate.parse(r[7]).isAfter(LocalDate.now().plusYears(1)), r[1] + ": deadline must stay in the future");
+            if (r[10].isBlank()) continue;
+            criteria.add(r[10]);
+            EligibilityRule rule = new EligibilityRule(Criterion.valueOf(r[10]), Operator.valueOf(r[11]), r[12],
+                    Boolean.parseBoolean(r[13]));
+            assertDoesNotThrow(() -> catalog.validateRule(rule), r[1] + " / " + r[10] + "=" + r[12]);
+        }
+        assertEquals(EnumSet.allOf(Criterion.class).stream().map(Enum::name).collect(java.util.stream.Collectors.toSet()), criteria);
+        assertTrue(rows.stream().map(r -> r[1]).distinct().count() >= 10);
+        assertTrue(rows.stream().anyMatch(r -> r[0].equals("PROGRAM")));
+    }
 }
