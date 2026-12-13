@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{layout :: head('Acces refuse')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container py-4">
+  <h2>Acces refuse (403)</h2>
+  <p>Votre role ne permet pas d'acceder a cette page.</p>
+  <a class="btn btn-primary" href="/">Retour a l'accueil</a>
+</main>
+</body>
+</html>

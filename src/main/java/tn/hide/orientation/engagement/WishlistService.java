@@ -3,8 +3,10 @@ package tn.hide.orientation.engagement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import tn.hide.orientation.accounts.Student;
 import tn.hide.orientation.accounts.User;
 import tn.hide.orientation.accounts.UserRepository;
@@ -19,6 +21,16 @@ public class WishlistService {
 
     public WishlistService(WishlistRepository repo, UserRepository users, OpportunityRepository opportunities) {
         this.repo = repo; this.users = users; this.opportunities = opportunities;
+    }
+
+    /** The logged-in student (by e-mail). Anyone else, admins included, is refused with HTTP 403. */
+    @Transactional(readOnly = true)
+    public Long studentIdByEmail(String email) {
+        User user = users.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Compte étudiant introuvable."));
+        if (!(user instanceof Student student))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès réservé aux étudiants.");
+        return student.getId();
     }
 
     /** R1: add only an open opportunity, idempotent, new item goes last (rank = count + 1). */

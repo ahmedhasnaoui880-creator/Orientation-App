@@ -7,6 +7,13 @@
 <body>
 <nav th:fragment="nav" class="navbar navbar-dark bg-dark px-3">
   <a class="navbar-brand" href="/">Orientation Tunisie</a>
+  <div sec:authorize="hasRole('STUDENT')" class="me-auto ms-3">
+    <a class="link-light me-3" th:href="@{/profile}">Profil</a>
+    <a class="link-light me-3" th:href="@{/profile/grades}">Notes du bac</a>
+    <a class="link-light me-3" th:href="@{/catalog}">Catalogue</a>
+    <a class="link-light me-3" th:href="@{/recommendations}">Recommandations</a>
+    <a class="link-light me-3" th:href="@{/wishlist}">Ma liste</a>
+  </div>
   <div sec:authorize="isAuthenticated()"><form th:action="@{/logout}" method="post"><button class="btn btn-outline-light btn-sm">Deconnexion</button></form></div>
 </nav>
 </body>

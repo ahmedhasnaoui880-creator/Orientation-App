@@ -1,0 +1,53 @@
+@startuml
+title SD6 - Create / edit profile (UC2) - Member 3
+actor Student
+participant "Web UI\n(profile.html)" as UI
+participant ProfileController as C
+participant ProfileService as S
+participant StudentProfile as P
+participant UserRepository as R
+database Database as DB
+
+== Open the profile page ==
+Student -> UI : open /profile
+UI -> C : show(principal, model)
+C -> S : studentIdByEmail(email)
+S -> R : findByEmail(email)
+R -> DB : SELECT user
+DB --> R : user row
+R --> S : User
+S --> C : studentId
+C -> S : getForm(studentId)
+S -> R : findById(studentId)
+R -> DB : SELECT user and profile
+DB --> R : rows
+R --> S : Student
+S -> P : getFirstName(), getLastName(), getBacAverage()...
+S --> C : ProfileForm
+C -> S : missingFields(studentId)
+S -> P : missingFields()
+P --> S : List<String>
+S --> C : List<String>
+C --> UI : form + missing fields (French labels)
+UI --> Student : profile page
+
+== Save the profile ==
+Student -> UI : fillProfileForm()
+UI -> C : save(principal, form)
+alt form has errors (future date, average outside 0-20, bad language format)
+  C --> UI : profile page with error messages
+  UI --> Student : errors shown, nothing saved
+else form is valid
+  C -> S : updateProfile(studentId, form)
+  S -> R : findById(studentId)
+  R -> DB : SELECT user and profile
+  DB --> R : rows
+  R --> S : Student
+  note right of S : student(id) refuses an Admin (HTTP 403)
+  S -> P : setFirstName(), setLastName(), setDateOfBirth(), setTargetLevel(), setMobility()...
+  R -> DB : UPDATE profile (JPA flush at the end of the transaction)
+  S --> C : done
+  C --> UI : redirect /profile?saved
+  UI --> Student : "Profil enregistré."
+end
+@enduml

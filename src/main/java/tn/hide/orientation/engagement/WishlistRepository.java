@@ -7,7 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface WishlistRepository extends JpaRepository<WishlistItem, Long> {
 
-    @EntityGraph(attributePaths = "opportunity")
+    /** The wish list page shows the provider name, and open-in-view is off: load it with the opportunity. */
+    @EntityGraph(attributePaths = {"opportunity", "opportunity.provider"})
     List<WishlistItem> findByStudentIdOrderByRankAsc(Long studentId);
 
     boolean existsByStudentIdAndOpportunityId(Long studentId, Long opportunityId);

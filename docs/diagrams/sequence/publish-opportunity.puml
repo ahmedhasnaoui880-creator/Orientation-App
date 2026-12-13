@@ -1,0 +1,68 @@
+@startuml SD4-publish-opportunity
+' SD4 - Admin creates and publishes an opportunity (referenced from SD0, Phase 5). FR-8.x, UC10. Owner: M5.
+' Names match the code in src/main/java/tn/hide/orientation/catalog.
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam ParticipantBackgroundColor #87CEFA
+skinparam ActorBackgroundColor #87CEFA
+skinparam BoundaryBackgroundColor #87CEFA
+skinparam ControlBackgroundColor #87CEFA
+skinparam EntityBackgroundColor #87CEFA
+skinparam DatabaseBackgroundColor #87CEFA
+autonumber "<b>0"
+
+title SD4 - Admin publishes an opportunity (UC10) - Owner: Member 5 (Maram)
+
+actor Admin
+boundary "Web UI\n(Thymeleaf pages)" as UI
+control "AdminOpportunityController" as AC
+control "CatalogService" as CS
+participant "ProviderRepository" as PR <<repository>>
+participant "OpportunityFactory" as OF <<factory>>
+entity "Opportunity\n(Program/Training/Scholarship)" as OPP
+participant "OpportunityRepository" as OR <<repository>>
+database "Database" as DB
+
+Admin -> UI : fillOpportunityForm(type, data, rules)
+Admin -> UI : click "Enregistrer et publier"
+UI -> AC : POST /admin/opportunities (form, action=publish)
+activate AC
+AC -> CS : create(form, publishNow = true)
+activate CS
+
+CS -> CS : requireCommonFields(form)
+loop for each filled rule line
+  CS -> CS : validateRule(rule)\n(format of value per criterion)
+end
+
+CS -> PR : findByName(providerName)
+PR -> DB : SELECT provider
+DB --> PR : row or none
+alt provider unknown
+  CS -> PR : save(new Provider)
+  PR -> DB : INSERT provider
+end
+
+CS -> OF : create(type, title, description, level, location, deadline, link, provider)
+OF --> CS : Opportunity
+CS -> OPP : addRule(rule) for each rule
+
+alt rules valid and deadline not passed
+  CS -> OPP : publish()
+  CS -> OR : save(opportunity)
+  OR -> DB : INSERT opportunity + EligibilityRule rows
+  DB --> OR : saved
+  OR --> CS : Opportunity (status PUBLISHED)
+  CS --> AC : Opportunity
+  AC --> UI : redirect /admin/opportunities
+  UI --> Admin : "Opportunite publiee."
+else invalid rule, missing field or deadline passed
+  CS --> AC : IllegalArgumentException(message)
+  note right of CS : transaction rolled back,\nnothing is saved
+  AC --> UI : form + error message
+  UI --> Admin : error shown, form kept
+end
+deactivate CS
+deactivate AC
+@enduml

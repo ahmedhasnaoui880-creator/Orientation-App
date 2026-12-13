@@ -16,7 +16,7 @@ public class EvaluatorFactory {
         Criterion.LANGUAGE_LEVEL, new LanguageLevelEvaluator());
 
     public RuleEvaluator create(Criterion criterion) {
-        RuleEvaluator e = evaluators.get(criterion);
+        RuleEvaluator e = criterion == null ? null : evaluators.get(criterion);   // Map.of rejects null keys
         if (e == null) throw new IllegalArgumentException("Unsupported criterion: " + criterion);
         return e;
     }

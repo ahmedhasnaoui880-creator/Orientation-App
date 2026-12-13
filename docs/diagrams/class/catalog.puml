@@ -1,0 +1,198 @@
+@startuml class-catalog
+' Class diagram - Catalog part (D5). Owner: M5 (Maram).
+' Names, fields and methods are taken from src/main/java/tn/hide/orientation/catalog.
+
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #4A6FA5
+skinparam packageBackgroundColor #F5F8FC
+hide empty members
+title Class diagram - Catalog module (Member 5)
+
+package "Domain" {
+  abstract class Opportunity <<entity>> {
+    - id : Long
+    - title : String
+    - description : String
+    - level : Level
+    - location : String
+    - deadline : LocalDate
+    - status : OpportunityStatus
+    - link : String
+    + isOpen() : boolean
+    + publish()
+    + withdraw()
+    + expire()
+    + addRule(rule : EligibilityRule)
+    + replaceRules(rules : List<EligibilityRule>)
+    + update(title, description, level, location, deadline, link, provider)
+    + {abstract} getType() : String
+  }
+  class Program <<entity>> {
+    + getType() : String
+  }
+  class Training <<entity>> {
+    + getType() : String
+  }
+  class Scholarship <<entity>> {
+    + getType() : String
+  }
+  class EligibilityRule <<entity>> {
+    - id : Long
+    - criterion : Criterion
+    - operator : Operator
+    - value : String
+    - mandatory : boolean
+  }
+  class RequiredDocument <<entity>> {
+    - id : Long
+    - name : String
+  }
+  class CutoffHistory <<entity>> {
+    - id : Long
+    - year : int
+    - lastAdmittedScore : BigDecimal
+  }
+  class Provider <<entity>> {
+    - id : Long
+    - name : String
+    - type : String
+    - city : String
+    - website : String
+  }
+  enum Level {
+    BACHELOR
+    MASTER
+    PHD
+    TRAINING
+  }
+  enum OpportunityStatus {
+    DRAFT
+    PUBLISHED
+    WITHDRAWN
+    EXPIRED
+  }
+  enum Criterion {
+    MIN_AVERAGE
+    MIN_SCORE_FG
+    ACCEPTED_DEGREE
+    FIELD
+    MAX_AGE
+    LANGUAGE_LEVEL
+  }
+  enum Operator {
+    GTE
+    LTE
+    EQ
+    IN
+  }
+  class OpportunityFactory <<factory>> {
+    + {static} create(type, title, description, level, location, deadline, link, provider) : Opportunity
+  }
+}
+
+package "Application" {
+  interface OpportunityProvider {
+    + findPublished() : List<Opportunity>
+  }
+  class CatalogService <<service>> {
+    + findPublished() : List<Opportunity>
+    + search(filter : OpportunityFilter) : List<Opportunity>
+    + findDetails(id : Long) : Optional<Opportunity>
+    + findAllForAdmin() : List<Opportunity>
+    + create(form : OpportunityForm, publishNow : boolean) : Opportunity
+    + update(id : Long, form : OpportunityForm, publishNow : boolean) : Opportunity
+    + publishById(id : Long) : Opportunity
+    + withdrawById(id : Long) : Opportunity
+    + expireOverdue() : int
+    + formFor(id : Long) : OpportunityForm
+    + validateRules(o : Opportunity)
+    + validateRule(rule : EligibilityRule)
+    + {static} defaultOperator(c : Criterion) : Operator
+    + {static} describe(rule : EligibilityRule) : String
+  }
+  class OpportunityForm <<DTO>> {
+    - type : String
+    - title : String
+    - description : String
+    - level : Level
+    - location : String
+    - deadline : LocalDate
+    - link : String
+    - providerName : String
+    - providerType : String
+    - providerCity : String
+  }
+  class RuleForm <<DTO>> {
+    - criterion : Criterion
+    - value : String
+    - mandatory : boolean
+  }
+  class OpportunityFilter <<record>> {
+    + keyword : String
+    + type : String
+    + level : Level
+    + field : String
+  }
+  interface OpportunityRepository <<repository>> {
+    + findByStatus(status) : List<Opportunity>
+    + findByTitleContainingIgnoreCase(q : String) : List<Opportunity>
+    + existsByTitle(title : String) : boolean
+  }
+  interface ProviderRepository <<repository>> {
+    + findByName(name : String) : Optional<Provider>
+  }
+  class OpportunitySeeder <<runner>> {
+    + run(args)
+  }
+}
+
+package "Web" {
+  class AdminOpportunityController <<controller>> {
+    + list(model)
+    + newForm(model)
+    + create(form, action, model, redirect)
+    + editForm(id, model)
+    + update(id, form, action, model, redirect)
+    + publish(id, redirect)
+    + withdraw(id, redirect)
+  }
+  class CatalogController <<controller>> {
+    + list(keyword, type, level, field, model)
+    + details(id, model)
+  }
+}
+
+Opportunity <|-- Program
+Opportunity <|-- Training
+Opportunity <|-- Scholarship
+Opportunity "1" *-- "0..*" EligibilityRule : rules
+Opportunity "1" *-- "0..*" RequiredDocument : requiredDocuments
+Program "1" *-- "0..*" CutoffHistory : cutoffs
+Opportunity "0..*" --> "1" Provider
+Opportunity ..> Level
+Opportunity ..> OpportunityStatus
+EligibilityRule ..> Criterion
+EligibilityRule ..> Operator
+OpportunityFactory ..> Opportunity : creates
+
+CatalogService ..|> OpportunityProvider
+CatalogService --> OpportunityRepository
+CatalogService --> ProviderRepository
+CatalogService ..> OpportunityFactory
+CatalogService ..> OpportunityForm
+CatalogService ..> OpportunityFilter
+OpportunityForm "1" *-- "4" RuleForm : rules
+OpportunitySeeder --> OpportunityRepository
+OpportunitySeeder --> ProviderRepository
+OpportunitySeeder ..> OpportunityFactory
+AdminOpportunityController --> CatalogService
+CatalogController --> CatalogService
+
+note right of EligibilityRule
+  Value formats checked by
+  CatalogService.validateRule
+  (see rule table in the report)
+end note
+@enduml
