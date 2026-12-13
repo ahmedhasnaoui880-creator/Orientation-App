@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head th:replace="~{layout :: head('Mes recommandations')}"></head>
+<body>
+<nav th:replace="~{layout :: nav}"></nav>
+<main class="container py-4">
+  <h2>Opportunites recommandees</h2>
+  <p class="text-muted">Seules les opportunites dont vous remplissez toutes les conditions obligatoires sont affichees,
+    classees par adequation avec votre profil.</p>
+
+  <div th:if="${notFound != null}" class="alert alert-warning" th:text="${notFound}"></div>
+
+  <!-- SD3 alt: profile incomplete -->
+  <div th:if="${missing != null}" class="alert alert-warning">
+    <strong>Completez votre profil</strong> pour obtenir des recommandations. Champs manquants :
+    <ul class="mb-2"><li th:each="f : ${missing}" th:text="${f}"></li></ul>
+    <a class="btn btn-sm btn-primary" th:href="@{/profile}">Completer mon profil</a>
+    <a class="btn btn-sm btn-outline-primary" th:href="@{/profile/grades}">Saisir mes notes du bac</a>
+  </div>
+
+  <th:block th:if="${results != null}">
+    <p>
+      <strong th:text="${results.size()}">0</strong> opportunite(s) eligible(s) sur
+      <span th:text="${published}">0</span> publiee(s).
+    </p>
+    <div th:if="${results.isEmpty()}" class="alert alert-info">
+      Aucune opportunite ne correspond a toutes vos conditions pour le moment.
+      Consultez le <a th:href="@{/catalog}">catalogue</a> et ouvrez une opportunite pour voir ce qui bloque.
+    </div>
+
+    <div class="card mb-3" th:each="m, it : ${results}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <h5 class="card-title mb-1">
+              <span class="text-muted" th:text="${it.count} + '.'">1.</span>
+              <a th:href="@{/recommendations/{id}(id=${m.opportunity.id})}" th:text="${m.opportunity.title}">Titre</a>
+            </h5>
+            <span class="badge text-bg-primary" th:text="${m.opportunity.type}"></span>
+            <span class="badge text-bg-secondary" th:text="${m.opportunity.level}"></span>
+            <span class="small text-muted ms-2" th:if="${m.opportunity.provider != null}" th:text="${m.opportunity.provider.name}"></span>
+            <span class="small text-muted ms-2" th:if="${m.opportunity.deadline != null}"
+                  th:text="'Date limite : ' + ${m.opportunity.deadline}"></span>
+          </div>
+          <div class="text-end" style="min-width:140px">
+            <div class="fw-bold" th:text="'Adequation ' + ${m.fitPercent} + ' %'">80 %</div>
+            <div class="progress" style="height:6px">
+              <div class="progress-bar bg-success" th:style="'width:' + ${m.fitPercent} + '%'"></div>
+            </div>
+          </div>
+        </div>
+        <ul class="small mt-2 mb-2">
+          <li th:each="r : ${m.ruleResults}" th:classappend="${r.passed} ? 'text-success' : 'text-secondary'"
+              th:text="(${r.passed} ? '✓ ' : '✗ ') + ${r.message}"></li>
+          <li th:each="reason : ${m.fitReasons}" class="text-body" th:text="${reason}"></li>
+          <li th:if="${m.ruleResults.isEmpty()}" class="text-muted">Aucune condition mesurable : ouverte a tous les profils.</li>
+        </ul>
+        <a class="btn btn-sm btn-outline-primary" th:href="@{/recommendations/{id}(id=${m.opportunity.id})}">Explication detaillee</a>
+        <form class="d-inline" th:action="@{/wishlist/add/{id}(id=${m.opportunity.id})}" method="post">
+          <button class="btn btn-sm btn-success">Ajouter a ma liste</button>
+        </form>
+      </div>
+    </div>
+  </th:block>
+</main>
+</body>
+</html>

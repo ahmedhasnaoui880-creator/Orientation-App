@@ -1,0 +1,163 @@
+@startuml class-matching
+' Class diagram - Matching engine part (D5). Owner: M6 (Youssef B.).
+' Names, fields and methods are taken from src/main/java/tn/hide/orientation/matching.
+' Rule: no class of the engine touches the database (only MatchingService talks to the providers).
+
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #4A6FA5
+skinparam packageBackgroundColor #F5F8FC
+hide empty members
+title Class diagram - Matching engine (Member 6)
+
+package "profiles (M3)" {
+  class ProfileSnapshot <<value object>> {
+    + average : BigDecimal
+    + scoreFG : BigDecimal
+    + degrees : Set<String>
+    + bacSectionCode : String
+    + fields : Set<String>
+    + age : Integer
+    + languages : Map<String,String>
+    + targetLevel : Level
+  }
+  interface ProfileProvider <<provided>> {
+    + snapshotOf(studentId : Long) : ProfileSnapshot
+    + missingFields(studentId : Long) : List<String>
+  }
+}
+
+package "catalog (M5)" {
+  abstract class Opportunity
+  class Program
+  class EligibilityRule {
+    - criterion : Criterion
+    - operator : Operator
+    - value : String
+    - mandatory : boolean
+  }
+  enum Criterion {
+    MIN_AVERAGE
+    MIN_SCORE_FG
+    ACCEPTED_DEGREE
+    FIELD
+    MAX_AGE
+    LANGUAGE_LEVEL
+  }
+  enum Operator {
+    GTE
+    LTE
+    EQ
+    IN
+  }
+  interface OpportunityProvider <<provided>> {
+    + findPublished() : List<Opportunity>
+  }
+  Opportunity <|-- Program
+  Opportunity *-- "0..*" EligibilityRule
+}
+
+package "matching (M6)" {
+  interface RuleEvaluator <<strategy>> {
+    + evaluate(profile : ProfileSnapshot, rule : EligibilityRule) : RuleResult
+  }
+  class MinAverageEvaluator
+  class MinScoreFGEvaluator
+  class AcceptedDegreeEvaluator
+  class FieldEvaluator
+  class MaxAgeEvaluator
+  class LanguageLevelEvaluator
+
+  class EvaluatorFactory <<factory>> {
+    - evaluators : Map<Criterion, RuleEvaluator>
+    + create(criterion : Criterion) : RuleEvaluator
+  }
+
+  class EligibilityChecker <<strategy context>> {
+    - factory : EvaluatorFactory
+    + check(profile : ProfileSnapshot, opp : Opportunity) : EligibilityResult
+  }
+
+  class EligibilityResult <<record>> {
+    + eligible : boolean
+    + results : List<RuleResult>
+    + getReasons() : List<String>
+    + getBlocking() : List<RuleResult>
+  }
+
+  class RuleResult <<record>> {
+    + passed : boolean
+    + criterion : Criterion
+    + message : String
+    + mandatory : boolean
+  }
+
+  class ScoringWeights <<record>> {
+    + fieldMatch : double = 0.5
+    + levelMatch : double = 0.3
+    + marginOverCutoff : double = 0.2
+    + {static} defaults() : ScoringWeights
+  }
+
+  class FitScorer {
+    - w : ScoringWeights
+    + score(p : ProfileSnapshot, o : Opportunity) : double
+    + explain(p : ProfileSnapshot, o : Opportunity) : List<String>
+  }
+
+  class MatchResult <<record>> {
+    + opportunity : Opportunity
+    + eligible : boolean
+    + fitScore : double
+    + ruleResults : List<RuleResult>
+    + fitReasons : List<String>
+    + getReasons() : List<String>
+    + getBlocking() : List<RuleResult>
+  }
+
+  class MatchingService <<facade>> {
+    - checker : EligibilityChecker
+    - scorer : FitScorer
+    - profiles : ProfileProvider
+    - catalog : OpportunityProvider
+    + recommend(studentId : Long) : List<MatchResult>
+    + recommend(profile : ProfileSnapshot, opportunities : List<Opportunity>) : List<MatchResult>
+    + explain(studentId : Long, opportunityId : Long) : MatchResult
+  }
+
+  class IncompleteProfileException {
+    + getMissing() : List<String>
+  }
+
+  class RecommendationController <<controller>> {
+    + recommendations(principal, model) : String
+    + explanation(opportunityId, principal, model) : String
+  }
+}
+
+RuleEvaluator <|.. MinAverageEvaluator
+RuleEvaluator <|.. MinScoreFGEvaluator
+RuleEvaluator <|.. AcceptedDegreeEvaluator
+RuleEvaluator <|.. FieldEvaluator
+RuleEvaluator <|.. MaxAgeEvaluator
+RuleEvaluator <|.. LanguageLevelEvaluator
+
+EvaluatorFactory ..> RuleEvaluator : <<creates>>
+EvaluatorFactory ..> Criterion
+EligibilityChecker --> EvaluatorFactory
+EligibilityChecker ..> EligibilityResult : <<returns>>
+EligibilityResult *-- "0..*" RuleResult
+MatchResult *-- "0..*" RuleResult
+MatchResult --> "1" Opportunity
+FitScorer --> ScoringWeights
+MatchingService ..> EligibilityChecker
+MatchingService ..> FitScorer
+MatchingService ..> ProfileProvider
+MatchingService ..> OpportunityProvider
+MatchingService ..> MatchResult : <<creates>>
+MatchingService ..> IncompleteProfileException : <<throws>>
+RecommendationController --> MatchingService
+RuleEvaluator ..> ProfileSnapshot
+RuleEvaluator ..> EligibilityRule
+@enduml

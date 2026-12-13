@@ -26,6 +26,7 @@
 
   <p th:if="${o.link != null}"><a class="btn btn-outline-primary" th:href="${o.link}" target="_blank" rel="noopener">Page officielle</a></p>
 
+  <a sec:authorize="hasRole('STUDENT')" class="btn btn-outline-success mb-2" th:href="@{/recommendations/{id}(id=${o.id})}">Suis-je eligible ? Voir l'explication</a>
   <form sec:authorize="hasRole('STUDENT')" th:action="@{/wishlist/add/{id}(id=${o.id})}" method="post">
     <button class="btn btn-success">Ajouter a ma liste</button>
   </form>
