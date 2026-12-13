@@ -29,6 +29,7 @@ change `app.score-fg.default-year` and add the rows for that year.
 
 ## 3. Scholarship and training criteria
 
-The 11 opportunities of `seed/opportunities.csv` come with official links but most have **no eligibility rules**
-(empty `criterion` column), so they are open to every profile. The team must read each official page and add the
-rules (minimum average, accepted sections, maximum age, language level) it states, with the page link as source.
+The 10 opportunities of `seed/opportunities.csv` (8 trainings, 2 scholarships and no program) come with official links,
+but only one of them (a scholarship) has eligibility rules (maximum age, minimum average). The other nine have none,
+so every profile is eligible for them. The team must read each official page and add the rules it states (minimum
+average, accepted sections, maximum age, language level), with the page link as source.
