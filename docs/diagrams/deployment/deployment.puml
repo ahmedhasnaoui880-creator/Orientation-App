@@ -1,0 +1,49 @@
+@startuml D9-deployment
+' D9 - Deployment diagram (guideline 8.3 + course slides 16-19). Owner: Member 1.
+' Course notation: <<device>> nodes, <<artifact>> files placed on nodes, communication paths
+' between NODES labelled with the protocol, dashed arrows for dependencies between ARTIFACTS.
+
+skinparam shadowing false
+skinparam nodeBackgroundColor #FFFFFF
+skinparam artifactBackgroundColor #FFFFFF
+skinparam defaultFontSize 13
+skinparam nodesep 70
+skinparam ranksep 80
+
+title D9 - Deployment diagram (physical view): Tunisian Opportunity Orientation Platform
+
+node "<<device>>\n:UserClient\n(desktop or mobile)" as N1 {
+  node "<<execution environment>>\n:Browser" as BR {
+    artifact "<<artifact>>\nHTML5 pages (+ CSS)" as HTML
+  }
+}
+
+node "<<device>>\n:ApplicationServer\n(demo: team laptop, or a virtual machine)" as N2 {
+  node "<<execution environment>>\n:JVM (JDK 25)" as JVM {
+    artifact "<<artifact>>\norientation.jar\n(Spring Boot, embedded Tomcat :8080)" as JAR
+    artifact "<<artifact>>\nThymeleaf templates\n+ static files" as TPL
+    artifact "<<artifact>>\nSeed CSV files" as SEED
+  }
+}
+
+node "<<device>>\n:DBServer\n(demo: same machine as :ApplicationServer)" as N3 {
+  artifact "<<artifact>>\nH2 database file\norientation.mv.db" as DB
+}
+
+node "<<device>>\n:EmailService\n<<future>>" as N4 {
+  artifact "<<artifact>>\nSMTP server" as SMTP
+}
+
+N1 -down- N2 : "https:8080\n(plain http on localhost\nin the demo)"
+N2 -down- N3 : "SQL over JDBC"
+N2 .right. N4 : "SMTP\n(design only)"
+
+JAR .down.> TPL : <<use>>
+JAR .right.> SEED : <<use>>
+
+legend bottom right
+  Solid line = communication path implemented in the MVP
+  Dotted line / <<future>> = designed, not coded
+  Dashed arrow between artifacts = dependency
+endlegend
+@enduml

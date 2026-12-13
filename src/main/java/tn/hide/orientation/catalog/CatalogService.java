@@ -37,13 +37,16 @@ public class CatalogService implements OpportunityProvider {
         return repo.findByStatus(OpportunityStatus.PUBLISHED).stream().filter(Opportunity::isOpen).toList();
     }
 
-    /** Keyword searches the title (as in SD0); type, level and field then narrow the result. Open opportunities only. */
+    /**
+     * Keyword searches the title (as in SD0), ignoring case and accents ("turkiye" finds "Türkiye");
+     * type, level and field then narrow the result. Open opportunities only.
+     */
     @Transactional(readOnly = true)
     public List<Opportunity> search(OpportunityFilter f) {
-        List<Opportunity> base = blank(f.keyword()) ? repo.findAll()
-                : repo.findByTitleContainingIgnoreCase(f.keyword().trim());
-        return base.stream()
+        String needle = blank(f.keyword()) ? null : fold(f.keyword());
+        return repo.findAll().stream()
                 .filter(Opportunity::isOpen)
+                .filter(o -> needle == null || fold(o.getTitle()).contains(needle))
                 .filter(o -> blank(f.type()) || o.getType().equalsIgnoreCase(f.type().trim()))
                 .filter(o -> f.level() == null || o.getLevel() == f.level())
                 .filter(o -> blank(f.field()) || matchesField(o, f.field().trim()))
@@ -284,5 +287,12 @@ public class CatalogService implements OpportunityProvider {
     }
 
     private static boolean blank(String s) { return s == null || s.isBlank(); }
+
+    /** Lower case without accents, trimmed: "  Türkiye " and "turkiye" give the same text. */
+    static String fold(String s) {
+        if (s == null) return "";
+        return java.text.Normalizer.normalize(s.trim(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+    }
     private static String clean(String s) { return blank(s) ? null : s.trim(); }
 }

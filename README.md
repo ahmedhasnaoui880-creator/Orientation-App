@@ -1,4 +1,6 @@
-# Tunisian Opportunity Orientation Platform
+# Mostakbli
+
+Tunisian Opportunity Orientation Platform.
 
 Mini-project — Software Design and Architecture (HIDE), Dr. Rihab Bouslama and Dr. Chaima Chaieb.
 Team of 7 · Waterfall · Java 25 / Spring Boot 4.2.0 · **Deadline: Tue 8 Dec 2026 (we submit Mon 7 Dec evening) · Presentation: Wed 9 Dec 14:30**
