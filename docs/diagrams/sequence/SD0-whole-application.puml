@@ -1,0 +1,176 @@
+@startuml SD0-whole-application
+title SD0 - Whole application (UC1 to UC11) - Owner: Member 1 (Ahmed Aziz Hasnaoui)
+skinparam style strictuml
+skinparam sequenceMessageAlign center
+skinparam shadowing false
+skinparam ParticipantBackgroundColor #7FD3F7
+skinparam ParticipantBorderColor #333333
+skinparam ActorBackgroundColor #7FD3F7
+skinparam SequenceLifeLineBorderColor #555555
+skinparam SequenceLifeLineBackgroundColor #7FD3F7
+skinparam SequenceGroupBackgroundColor #FFFFFF
+skinparam SequenceDividerBackgroundColor #FFF2CC
+autoactivate on
+autonumber
+
+actor Student as S
+actor Admin as AD
+participant ":WebUI" as UI
+participant ":Controller" as C
+participant ":Service" as SV
+participant ":Repository" as R
+participant ":Database" as DB
+
+== Phase 1 - Register and log in (UC1) ==
+S -> UI : fillRegistrationForm(email, password, consent)
+UI -> C : submitRegistration(email, password, consent)
+C -> SV : AuthService.register(email, password)
+SV -> R : UserRepository.save(student)
+R -> DB : INSERT user
+DB --> R : saved
+R --> SV : Student
+SV --> C : ok
+C --> UI : redirect to login
+UI --> S : login page
+S -> UI : enterCredentials(email, password)
+UI -> C : submitLogin(email, password)
+C -> SV : AuthService.authenticate(email, password)
+SV -> R : UserRepository.findByEmail(email)
+R -> DB : SELECT user
+DB --> R : user row
+R --> SV : User
+SV -> SV --: User.verifyPassword(password)
+alt valid credentials and isActive
+  SV --> C : token (role Student or Admin)
+  C --> UI : redirect to role-based home
+  UI --> S : home page
+else wrong credentials or inactive
+  SV --> C : AuthenticationFailed
+  C --> UI : error
+  UI --> S : "Identifiants incorrects"
+end
+
+== Phase 2 - Profile and Score FG (UC2, UC3, UC4) ==
+S -> UI : fillProfileForm()
+UI -> C : submitProfile(formData)
+C -> SV : ProfileService.updateProfile(studentId, formData)
+SV -> R : ProfileRepository.save(studentProfile)
+R -> DB : UPDATE profile
+DB --> R : saved
+R --> SV : StudentProfile
+SV --> C : profile + completeness (isComplete)
+C --> UI : profile model
+UI --> S : saved profile
+S -> UI : chooseSection(), enterGrades()
+UI -> C : submitGrades(section, grades)
+C -> SV : ProfileService.saveGrades(studentId, section, grades)
+SV -> R : ReferenceDataRepository.getCoefficients(section, year)
+R -> DB : SELECT FormulaCoefficient
+DB --> R : rows
+R --> SV : List<FormulaCoefficient>
+alt every required subject has a grade
+  SV -> SV --: ScoreFGCalculator.computeScoreFG(section, grades, year)
+  SV --> C : scoreFG + calculation details
+  C --> UI : result model
+  UI --> S : Score FG and details
+else missing grade or no coefficients
+  SV --> C : IllegalArgumentException
+  C --> UI : validation message
+  UI --> S : "Note manquante"
+end
+
+== Phase 3 - Recommendations, search, details (UC5, UC6, UC7) ==
+S -> UI : openRecommendations()
+UI -> C : requestRecommendations()
+C -> SV : MatchingService.recommend(studentId)
+SV -> SV --: ProfileService.missingFields(studentId)
+alt profile incomplete
+  SV --> C : IncompleteProfileException(missing)
+  C --> UI : missing fields
+  UI --> S : "Completez votre profil"
+else profile complete
+  SV -> SV --: ProfileService.snapshotOf(studentId)
+  SV -> R : OpportunityRepository.findByStatus(PUBLISHED)
+  R -> DB : SELECT published opportunities
+  DB --> R : rows
+  R --> SV : List<Opportunity>
+  loop for each opportunity
+    SV -> SV --: EligibilityChecker.check(snapshot, opportunity)
+    note right of SV : loop on rules: EvaluatorFactory.create(criterion)\nthen RuleEvaluator.evaluate(snapshot, rule) -> RuleResult
+    opt opportunity is eligible
+      SV -> SV --: FitScorer.score(snapshot, opportunity)
+    end
+  end
+  SV --> C : List<MatchResult> sorted by fitScore
+  C --> UI : results model
+  UI --> S : ranked list with reasons
+end
+opt student searches the catalog (UC6)
+  S -> UI : enterFilters(keyword, type, level, field)
+  UI -> C : search(filters)
+  C -> SV : CatalogService.search(filters)
+  SV -> R : OpportunityRepository.findByTitleContainingIgnoreCase(q)
+  R -> DB : SELECT opportunities
+  DB --> R : rows
+  R --> SV : List<Opportunity>
+  SV --> C : results
+  C --> UI : catalog page
+  UI --> S : filtered list
+end
+S -> UI : openOpportunity(id)
+UI --> S : details + match explanation (UC7)
+
+== Phase 4 - Wish list (UC8) ==
+S -> UI : clickAddToWishlist()
+UI -> C : addToWishlist(opportunityId)
+C -> SV : WishlistService.add(studentId, opportunityId)
+SV -> R : WishlistRepository.existsByStudentIdAndOpportunityId()
+R -> DB : SELECT count
+DB --> R : n
+R --> SV : exists
+alt not already in the list
+  SV -> R : WishlistRepository.save(WishlistItem)
+  R -> DB : INSERT WishlistItem
+  DB --> R : saved
+  R --> SV : item
+else duplicate
+  SV -> SV --: nothing saved
+end
+SV --> C : updated wish list
+C --> UI : wishlist model
+UI --> S : updated wish list
+
+== Phase 5 - Administration (UC10, UC11) ==
+AD -> UI : login, then fill opportunity form and rules
+UI -> C : submitOpportunity(type, data)
+C -> SV : OpportunityFactory.create(type, data)
+SV --> C : Opportunity (Program, Training or Scholarship)
+C -> SV : CatalogService.validateRules(opportunity)
+alt rules valid
+  SV -> SV --: Opportunity.publish()
+  SV -> R : OpportunityRepository.save(opportunity)
+  R -> DB : INSERT opportunity + EligibilityRule rows
+  DB --> R : saved
+  R --> SV : Opportunity
+  SV --> C : published
+  C --> UI : success
+  UI --> AD : "Opportunite publiee"
+else invalid rule data
+  SV --> C : IllegalArgumentException
+  C --> UI : validation errors
+  UI --> AD : errors shown, nothing saved
+end
+opt admin edits reference data (UC11)
+  AD -> UI : editCoefficients(section, subject, coefficient, year)
+  UI -> C : submitReferenceData(data)
+  C -> SV : ReferenceDataService.save(data)
+  SV -> R : ReferenceDataRepository.save(coefficient)
+  R -> DB : INSERT or UPDATE FormulaCoefficient
+  DB --> R : saved
+  R --> SV : ok
+  SV --> C : ok
+  C --> UI : confirmation
+  UI --> AD : reference data saved
+end
+note over S, DB : Design only (not coded): UC9 deadline notifications, UC12 users and statistics, CV upload
+@enduml

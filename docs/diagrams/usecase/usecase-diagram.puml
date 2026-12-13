@@ -1,0 +1,71 @@
+@startuml usecase-diagram
+title Use case diagram - Tunisian Opportunity Orientation Platform
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecaseBackgroundColor #FFFFFF
+skinparam usecaseBorderColor #333333
+skinparam usecaseFontSize 13
+skinparam actorBackgroundColor #FFFFFF
+skinparam rectangleBackgroundColor #FFFFFF
+skinparam ArrowColor #333333
+
+actor "Registered\nUser" as RU
+actor "Student" as S
+actor "Admin" as AD
+rectangle "<<actor>>\nNotification service" as NS
+
+S -up-|> RU
+AD -up-|> RU
+RU -[hidden]down- S
+S -[hidden]down- AD
+
+rectangle "Tunisian Opportunity Orientation Platform" {
+  package "Account" {
+    usecase "UC1\nRegister and log in" as UC1
+  }
+  package "Profile and score" {
+    usecase "UC2\nCreate and edit profile" as UC2
+    usecase "UC3\nEnter CV data" as UC3
+    usecase "Upload CV file\n<<future>>" as UC3b
+    usecase "UC4\nCompute Score FG" as UC4
+  }
+  package "Discovery" {
+    usecase "UC5\nGet recommended\nopportunities" as UC5
+    usecase "Apply eligibility\nfilters" as UC5a
+    usecase "UC6\nSearch and filter\nthe catalog" as UC6
+    usecase "UC7\nView details and\nmatch explanation" as UC7
+  }
+  package "Engagement" {
+    usecase "UC8\nManage wish list" as UC8
+    usecase "UC9\nReceive deadline\nnotifications\n<<future>>" as UC9
+  }
+  package "Administration" {
+    usecase "UC10\nManage opportunities" as UC10
+    usecase "UC11\nManage reference data" as UC11
+    usecase "UC12\nManage users and\nview statistics\n<<future>>" as UC12
+  }
+}
+
+RU -right- UC1
+S -- UC2
+S -- UC3
+S -- UC4
+S -- UC5
+S -- UC6
+S -- UC7
+S -- UC8
+S -- UC9
+AD -- UC10
+AD -- UC11
+AD -- UC12
+UC9 -right- NS
+
+UC5 ..> UC5a : <<include>>
+UC5 ..> UC4 : <<include>>\n(bachelor level)
+UC7 ..> UC5 : <<extend>>
+UC3b ..> UC3 : <<extend>>
+
+note "Login (UC1) is a precondition of\nevery other use case, not an include." as N1
+N1 .. UC1
+@enduml
