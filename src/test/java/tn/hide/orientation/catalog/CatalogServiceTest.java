@@ -126,12 +126,26 @@ class CatalogServiceTest {
     }
 
     @Test
-    void keywordUsesTheTitleQuery() {
+    void keywordMatchesTheTitleIgnoringCaseAndSpaces() {
         Opportunity pfe = published("TRAINING", "PFE Finance", Level.TRAINING, null);
-        when(repo.findByTitleContainingIgnoreCase("pfe")).thenReturn(List.of(pfe));
+        Opportunity other = published("TRAINING", "Stage Droit", Level.TRAINING, null);
+        when(repo.findAll()).thenReturn(List.of(pfe, other));
 
         assertEquals(List.of(pfe), service.search(new OpportunityFilter("  pfe ", null, null, null)));
-        verify(repo, never()).findAll();
+    }
+
+    @Test
+    void keywordIgnoresAccentsInBothDirections() {
+        Opportunity tr = published("SCHOLARSHIP", "Türkiye Bursları – Licence", Level.BACHELOR, null);
+        Opportunity eco = published("TRAINING", "Économie appliquée", Level.TRAINING, null);
+        Opportunity other = published("TRAINING", "Stage Droit", Level.TRAINING, null);
+        when(repo.findAll()).thenReturn(List.of(tr, eco, other));
+
+        assertEquals(List.of(tr), service.search(new OpportunityFilter("turkiye", null, null, null)));
+        assertEquals(List.of(tr), service.search(new OpportunityFilter("TÜRKIYE bursları", null, null, null)));
+        assertEquals(List.of(eco), service.search(new OpportunityFilter("economie", null, null, null)));
+        assertEquals(List.of(eco), service.search(new OpportunityFilter("Économie", null, null, null)));
+        assertEquals(List.of(), service.search(new OpportunityFilter("zzz", null, null, null)));
     }
 
     @Test
