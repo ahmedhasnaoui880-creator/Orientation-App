@@ -14,26 +14,21 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import tn.hide.orientation.accounts.Student;
-import tn.hide.orientation.accounts.User;
-import tn.hide.orientation.accounts.UserRepository;
 
 @Controller
 @RequestMapping("/wishlist")
 public class WishlistController {
 
     private final WishlistService wishlistService;
-    private final UserRepository users;
 
-    public WishlistController(WishlistService wishlistService, UserRepository users) {
+    public WishlistController(WishlistService wishlistService) {
         this.wishlistService = wishlistService;
-        this.users = users;
     }
 
     @GetMapping
     public String view(Principal principal, Model model) {
-        Student student = requireCurrentStudent(principal);
-        model.addAttribute("items", wishlistService.list(student.getId()));
+        Long studentId = requireCurrentStudentId(principal);
+        model.addAttribute("items", wishlistService.list(studentId));
         model.addAttribute("statuses", WishlistStatus.values());
         return "wishlist";
     }
@@ -46,9 +41,9 @@ public class WishlistController {
             Principal principal,
             RedirectAttributes ra
     ) {
-        Student student = requireCurrentStudent(principal);
+        Long studentId = requireCurrentStudentId(principal);
         try {
-            wishlistService.add(student.getId(), opportunityId);
+            wishlistService.add(studentId, opportunityId);
             ra.addFlashAttribute("successMessage", "Opportunité ajoutée à votre liste de souhaits.");
         } catch (OpportunityNotAvailableException | IllegalArgumentException ex) {
             ra.addFlashAttribute("errorMessage", ex.getMessage());
@@ -63,9 +58,9 @@ public class WishlistController {
             Principal principal,
             RedirectAttributes ra
     ) {
-        Student student = requireCurrentStudent(principal);
+        Long studentId = requireCurrentStudentId(principal);
         try {
-            wishlistService.setRank(student.getId(), itemId, rank);
+            wishlistService.setRank(studentId, itemId, rank);
             ra.addFlashAttribute("successMessage", "Ordre de la liste de souhaits mis à jour.");
         } catch (WishlistItemNotFoundException ex) {
             ra.addFlashAttribute("errorMessage", ex.getMessage());
@@ -80,9 +75,9 @@ public class WishlistController {
             Principal principal,
             RedirectAttributes ra
     ) {
-        Student student = requireCurrentStudent(principal);
+        Long studentId = requireCurrentStudentId(principal);
         try {
-            wishlistService.setStatus(student.getId(), itemId, status);
+            wishlistService.setStatus(studentId, itemId, status);
             ra.addFlashAttribute("successMessage", "Statut de candidature mis à jour.");
         } catch (WishlistItemNotFoundException | InvalidStatusTransitionException ex) {
             ra.addFlashAttribute("errorMessage", ex.getMessage());
@@ -96,9 +91,9 @@ public class WishlistController {
             Principal principal,
             RedirectAttributes ra
     ) {
-        Student student = requireCurrentStudent(principal);
+        Long studentId = requireCurrentStudentId(principal);
         try {
-            wishlistService.remove(student.getId(), itemId);
+            wishlistService.remove(studentId, itemId);
             ra.addFlashAttribute("successMessage", "Opportunité retirée de votre liste de souhaits.");
         } catch (WishlistItemNotFoundException ex) {
             ra.addFlashAttribute("errorMessage", ex.getMessage());
@@ -106,16 +101,11 @@ public class WishlistController {
         return "redirect:/wishlist";
     }
 
-    private Student requireCurrentStudent(Principal principal) {
+    private Long requireCurrentStudentId(Principal principal) {
         if (principal == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentification requise.");
         }
-        User user = users.findByEmail(principal.getName())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Compte étudiant introuvable."));
-        if (!(user instanceof Student student)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès réservé aux étudiants.");
-        }
-        return student;
+        return wishlistService.studentIdByEmail(principal.getName());
     }
 
     private String resolveSafeLocalRedirect(String referer, HttpServletRequest request) {

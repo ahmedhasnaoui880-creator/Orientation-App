@@ -16,13 +16,13 @@
     <tbody>
       <tr th:each="o : ${opportunities}">
         <td th:text="${o.title}"></td>
-        <td th:text="${o.type}"></td>
-        <td th:text="${o.level}"></td>
+        <td th:text="${@labels.type(o.type)}"></td>
+        <td th:text="${@labels.level(o.level)}"></td>
         <td th:text="${o.provider != null} ? ${o.provider.name} : '-'"></td>
         <td th:text="${o.deadline != null} ? ${o.deadline} : 'Toute l\'annee'"></td>
         <td><span class="badge"
                   th:classappend="${o.status.name() == 'PUBLISHED'} ? 'text-bg-success' : (${o.status.name() == 'DRAFT'} ? 'text-bg-secondary' : 'text-bg-warning')"
-                  th:text="${o.status}"></span></td>
+                  th:text="${@labels.status(o.status)}"></span></td>
         <td class="text-end text-nowrap">
           <a class="btn btn-sm btn-outline-secondary" th:href="@{/admin/opportunities/{id}/edit(id=${o.id})}">Modifier</a>
           <form class="d-inline" th:if="${o.status.name() != 'PUBLISHED'}" th:action="@{/admin/opportunities/{id}/publish(id=${o.id})}" method="post">
