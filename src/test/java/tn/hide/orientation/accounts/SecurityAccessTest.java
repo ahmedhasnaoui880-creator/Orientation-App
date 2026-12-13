@@ -36,10 +36,24 @@ class SecurityAccessTest {
     }
 
     // ---------- public pages ----------
-    @Test void homeLoginRegisterArePublic() throws Exception {
-        mvc.perform(get("/")).andExpect(status().isOk());
+    @Test void loginAndRegisterArePublic() throws Exception {
         mvc.perform(get("/login")).andExpect(status().isOk());
         mvc.perform(get("/register")).andExpect(status().isOk());
+    }
+
+    // ---------- start page: "/" sends each visitor to the right place ----------
+    @Test void homeSendsAnonymousVisitorToLogin() throws Exception {
+        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));
+    }
+
+    @Test @WithMockUser(roles = "STUDENT")
+    void homeSendsStudentToProfile() throws Exception {
+        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/profile"));
+    }
+
+    @Test @WithMockUser(roles = "ADMIN")
+    void homeSendsAdminToOpportunityManagement() throws Exception {
+        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/admin/opportunities"));
     }
 
     // ---------- authentication (FR-1.2) ----------
